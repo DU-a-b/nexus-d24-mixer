@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS D24 — 数字调音台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="console" id="console">
+    <!-- Top system bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div class="brand-text">
+          <strong>NEXUS <span>D24</span></strong>
+          <small>DIGITAL MIXING CONSOLE</small>
+        </div>
+      </div>
+
+      <div class="session-info">
+        <span class="label">SESSION</span>
+        <input id="sessionName" class="session-input" value="Live Show — Main" aria-label="会话名称" />
+        <span class="divider"></span>
+        <span class="chip"><i class="dot green"></i>48.0 kHz / 24-bit</span>
+        <span class="chip" id="dspChip">DSP <b id="dspLoad">32%</b></span>
+        <span class="chip clock" id="clock">09:44:21</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="btnTone" title="开启/关闭内置测试信号（可通过 Web Audio 听到推子与增益变化）">
+          <i class="ico">◉</i> 测试信号
+        </button>
+        <button class="btn" id="btnReset" title="恢复默认混音参数">重置</button>
+        <button class="btn danger" id="btnPanic" title="全部静音">PANIC</button>
+      </div>
+    </header>
+
+    <!-- Scenes & global routing bar -->
+    <div class="scenestrip">
+      <div class="scene-group">
+        <span class="label">SCENES</span>
+        <div class="scene-buttons" id="sceneButtons"></div>
+        <button class="btn tiny" id="btnSaveScene" title="保存当前混音到当前场景">＋ 保存场景</button>
+      </div>
+      <div class="scene-right">
+        <span class="label">SOLO MODE</span>
+        <button class="toggle" id="btnSoloMode" data-on="true">SIP</button>
+        <span class="label">TALKBACK</span>
+        <button class="toggle" id="btnTalkback" data-on="false">TB</button>
+        <span class="label">DIM</span>
+        <button class="toggle" id="btnDim" data-on="false">-20 dB</button>
+        <span class="sep"></span>
+        <span class="meta">SELECTED CH <b id="selectedChLabel">CH 01 · KICK</b></span>
+      </div>
+    </div>
+
+    <!-- Main workspace: channel rack + master section -->
+    <main class="workspace">
+      <section class="rack-wrap">
+        <div class="rack-header">
+          <div class="rack-title">
+            <span class="label">INPUT CHANNELS</span>
+            <span class="hint">拖动推子 / 旋钮调节 · 双击复位 · 滚轮微调</span>
+          </div>
+          <div class="rack-legend">
+            <span><i class="legend-bar in"></i> 输入电平</span>
+            <span><i class="legend-bar peak"></i> 峰值保持</span>
+            <span><i class="legend-bar grn"></i> -12 dB</span>
+          </div>
+        </div>
+        <div class="rack" id="channelRack"></div>
+      </section>
+
+      <aside class="master-section">
+        <div class="master-head">
+          <span class="label">MAIN OUTPUT</span>
+          <span class="chip small"><i class="dot green"></i>L / R</span>
+        </div>
+
+        <div class="master-meters">
+          <div class="master-meter-block">
+            <div class="meter-scale">
+              <span>+6</span><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-40</span>
+            </div>
+            <div class="master-bars">
+              <div class="master-bar"><div class="fill" id="masterMeterL"></div><div class="peak" id="masterPeakL"></div></div>
+              <div class="master-bar"><div class="fill" id="masterMeterR"></div><div class="peak" id="masterPeakR"></div></div>
+            </div>
+          </div>
+          <div class="master-readout">
+            <div class="lcd" id="masterDb">-∞<small>dB</small></div>
+            <div class="lcd-sub">MAIN L/R</div>
+          </div>
+        </div>
+
+        <div class="master-fader-area">
+          <div class="master-fader" id="masterFader" role="slider" aria-label="主输出推子" tabindex="0">
+            <div class="fader-track">
+              <div class="fader-scale"><span>+10</span><span>0</span><span>-10</span><span>-20</span><span>-40</span><span>-∞</span></div>
+              <div class="fader-rail"><div class="fader-active" id="masterFaderActive"></div></div>
+              <div class="fader-cap" id="masterFaderCap"><span></span></div>
+            </div>
+          </div>
+          <div class="master-controls">
+            <div class="master-db-label" id="masterFaderVal">0.0 dB</div>
+            <div class="master-btns">
+              <button class="toggle" id="btnMono" data-on="false">MONO</button>
+              <button class="toggle red" id="btnMasterMute" data-on="false">MUTE</button>
+            </div>
+            <div class="master-knobs">
+              <div class="knob-unit" data-knob="fxReturn" title="FX 返回电平"></div>
+              <div class="knob-unit" data-knob="monitor" title="监听电平"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fx-rack">
+          <div class="section-label">FX RACK <span class="chip small" id="fxName">HALL REVERB</span></div>
+          <div class="fx-grid" id="fxGrid"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Channel detail editor -->
+    <section class="detail-panel">
+      <div class="detail-head">
+        <div class="detail-title">
+          <span class="ch-badge" id="detailBadge">01</span>
+          <input id="detailName" class="ch-name-input" value="KICK" aria-label="通道名称" />
+          <span class="chip small" id="detailType">MIC / XLR</span>
+        </div>
+        <div class="detail-tabs" id="detailTabs">
+          <button class="tab active" data-tab="eq">EQ / 滤波</button>
+          <button class="tab" data-tab="dyn">压缩 / 门限</button>
+          <button class="tab" data-tab="sends">AUX 发送</button>
+        </div>
+        <div class="detail-head-right">
+          <span class="hint" id="detailHint">拖动曲线节点调整频点与增益</span>
+        </div>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+    </section>
+
+    <footer class="statusbar">
+      <span><i class="dot green"></i> SYSTEM READY</span>
+      <span id="statusMsg">选择通道以编辑详细参数</span>
+      <span class="spacer"></span>
+      <span>USB AUDIO · 12 IN / 6 OUT</span>
+      <span>FW 2.4.1</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

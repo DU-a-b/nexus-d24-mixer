@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEXUS D24 · 图标风格对比</title>
+<style>
+:root{--bg:#0a0c10;--panel:#14181f;--panel2:#1b212b;--border:#2a3340;--text:#e7edf5;--muted:#8b98ab;--cyan:#22d3ee;--amber:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:28px 36px}
+h1{font-size:18px;margin:0 0 6px;letter-spacing:.04em}h1 span{color:var(--cyan)}
+.sub{color:var(--muted);font-size:11px;margin-bottom:24px}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+th{background:var(--panel2);border:1px solid var(--border);padding:14px 12px;text-align:center;font-weight:500}
+th:first-child{width:150px;text-align:left;padding-left:18px}
+th .st{font-size:13px;color:var(--text)}
+th .desc{display:block;font-size:10px;color:var(--muted);margin-top:4px;font-weight:400}
+td{background:var(--panel);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:12px;text-align:center}
+td:first-child{text-align:left;padding-left:18px;border-left:1px solid var(--border);border-radius:6px 0 0 6px;color:var(--text)}
+td:last-child{border-right:1px solid var(--border);border-radius:0 6px 6px 0}
+td img{width:30px;height:30px;vertical-align:middle}
+td:first-child img{width:16px;height:16px;vertical-align:middle;margin-right:10px;opacity:.7}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.note{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.note h2{font-size:12px;margin:0 0 8px;color:var(--cyan)}
+.note p{font-size:11px;color:var(--muted);line-height:1.8;margin:0}
+code{font:10px Consolas,monospace;background:#0b0e13;border:1px solid var(--border);padding:2px 5px;border-radius:3px;color:var(--text)}
+</style>
+</head>
+<body>
+<h1>NEXUS <span>D24</span> · 三套图标风格对比</h1>
+<div class="sub">8 个核心功能 · 精细线性 / 实心徽章 / 双色仪表 · 均位于 <code>icons/</code> 目录</div>
+<table>
+<thead><tr>
+<th><span class="st">功能</span><span class="desc">24 × 24 网格</span></th>
+<th><span class="st">精细线性 Line</span><span class="desc">1.8px 圆角描边 · 当前方案</span></th>
+<th><span class="st">实心徽章 Solid</span><span class="desc">负形镂空 · 按键丝印感</span></th>
+<th><span class="st">双色仪表 Duotone</span><span class="desc">面积填色 + LED 指示点</span></th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="notes">
+<div class="note"><h2>精细线性</h2><p>信息密度低、通用性最强，适合通道条、参数面板、工具栏等小尺寸场景。文件：<code>icons/*.svg</code></p></div>
+<div class="note"><h2>实心徽章</h2><p>高对比、远距离可辨识，适合 MUTE / SOLO 等硬按键与触控按钮。支持 <code>currentColor</code> 着色：<code>icons/solid/*.svg</code></p></div>
+<div class="note"><h2>双色仪表</h2><p>带状态色与 LED 指示，适合主控区、FX 机架、场景条等强调区域。文件：<code>icons/duotone/*.svg</code></p></div>
+</div>
+<script>
+const ICONS = [
+  ['eq','均衡 EQ'],['fader','推子 Fader'],['mute','静音 Mute'],['solo','独奏 Solo'],
+  ['gain','增益 Gain'],['hpf','高通 HPF'],['aux-send','AUX 发送'],['fx','效果器 FX']
+];
+const tbody = document.getElementById('rows');
+ICONS.forEach(([name,label]) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><img src="icons/${name}.svg" alt="">${label}</td>`
+    + `<td><img src="icons/${name}.svg" alt="${label} 线性"></td>`
+    + `<td><img src="icons/solid/${name}.svg" alt="${label} 实心"></td>`
+    + `<td><img src="icons/duotone/${name}.svg" alt="${label} 双色"></td>`;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>

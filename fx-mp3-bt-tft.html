@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS FX-MP3 BT · 蓝牙彩屏效果器 / MP3 播放器</title>
+<style>
+:root{
+  --bg:#0d1117;--case1:#333940;--case2:#22272d;--case-line:#454d56;
+  --silk:#aeb7c2;--silk-dim:#6d7783;
+  --scr:#0a101c;--scr2:#111a2c;--line:#22314a;
+  --cyan:#38bdf8;--violet:#a78bfa;--mint:#34d399;--amber:#fbbf24;--rose:#fb7185;
+  --txt:#e8f0fb;--muted:#7f93b0;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 28%,#1a212c 0%,var(--bg) 72%);
+  color:#d6dde6;font:13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  display:flex;flex-direction:column;align-items:center;padding:30px 20px 44px}
+.title{width:940px;max-width:100%;display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.title h1{font-size:17px;letter-spacing:.05em;margin:0;font-weight:600}
+.title h1 em{font-style:normal;color:var(--cyan)}
+.title span{font:10px Consolas,monospace;color:#7c8794;letter-spacing:.1em}
+
+.unit{width:940px;max-width:100%;background:linear-gradient(180deg,var(--case1) 0%,var(--case2) 100%);
+  border:1px solid var(--case-line);border-radius:12px;padding:18px 24px 22px;
+  box-shadow:0 22px 55px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.unit-head{display:flex;align-items:center;gap:14px;margin-bottom:13px}
+.logo{font:800 17px "Segoe UI",sans-serif;letter-spacing:.24em;color:var(--silk)}
+.model{font:600 10px Consolas,monospace;letter-spacing:.14em;color:var(--silk-dim);border-left:1px solid #4b545f;padding-left:14px}
+.unit-head .right{margin-left:auto;display:flex;align-items:center;gap:8px;font:9px Consolas,monospace;letter-spacing:.12em;color:var(--silk-dim)}
+.power-led{width:7px;height:7px;border-radius:50%;background:#63e39a;box-shadow:0 0 8px #63e39a}
+
+/* ---------- TFT color display ---------- */
+.bezel{background:#080b0f;border-radius:6px;padding:10px;border:1px solid #050708;
+  box-shadow:inset 0 3px 9px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.06)}
+.screen{position:relative;background:linear-gradient(135deg,var(--scr2) 0%,var(--scr) 62%);
+  border-radius:3px;padding:12px 16px;overflow:hidden;color:var(--txt);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+.screen:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(56,189,248,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(56,189,248,.045) 1px,transparent 1px);
+  background-size:24px 24px}
+.screen:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(112deg,rgba(255,255,255,.05) 0%,transparent 34%,transparent 72%,rgba(0,0,0,.2) 100%)}
+.screen>*{position:relative;z-index:1}
+
+/* status bar */
+.status{display:flex;align-items:center;gap:10px;height:30px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.bt-badge{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:4px;
+  background:#132a3d;border:1px solid #1f5a80;color:var(--cyan);font:700 10px Consolas,monospace;cursor:pointer}
+.bt-badge.off{background:#141c28;border-color:var(--line);color:var(--muted)}
+.bt-badge svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bt-dev{font:600 10px Consolas,monospace;color:var(--cyan)}
+.bt-dev.off{color:var(--muted)}
+.src-tabs{display:flex;gap:4px;margin-left:6px}
+.src{font:700 9px Consolas,monospace;padding:4px 8px;border-radius:3px;border:1px solid var(--line);
+  color:var(--muted);cursor:pointer;background:#0d1624}
+.src.on{color:#06121a;background:linear-gradient(135deg,var(--cyan),#60d5fb);border-color:var(--cyan)}
+.status .spacer{flex:1}
+.wifi-bars{display:flex;align-items:flex-end;gap:2px;height:12px}
+.wifi-bars i{width:3px;background:var(--cyan);border-radius:1px}
+.wifi-bars i.off{background:#26364d}
+.battery{display:flex;align-items:center;gap:4px;font:700 10px Consolas,monospace;color:var(--mint)}
+.battery .shell{width:20px;height:10px;border:1px solid var(--mint);border-radius:2px;padding:1px;position:relative}
+.battery .shell:after{content:"";position:absolute;right:-3px;top:2px;width:2px;height:4px;background:var(--mint);border-radius:0 1px 1px 0}
+.battery .shell i{display:block;height:100%;background:var(--mint);border-radius:1px}
+.clock{font:700 10px Consolas,monospace;color:var(--muted)}
+
+/* main split */
+.main{display:flex;gap:14px;padding:12px 0 10px}
+.player{width:44%;flex:none;border-right:1px solid var(--line);padding-right:14px;display:flex;flex-direction:column;gap:9px}
+.fx{ flex:1;display:flex;flex-direction:column;gap:8px}
+
+.cover-row{display:flex;gap:11px;align-items:center}
+.cover{width:64px;height:64px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#1e4e79 0%,#6d3fa8 55%,#c04b7a 100%);
+  box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2);position:relative;overflow:hidden}
+.cover svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cover:after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;border:1px solid rgba(255,255,255,.2);left:-20px;bottom:-35px}
+.track-meta .tag{font:700 9px Consolas,monospace;letter-spacing:.12em;color:var(--cyan)}
+.track-meta .song{font-size:16px;font-weight:700;margin:3px 0 2px;letter-spacing:.02em}
+.track-meta .artist{font-size:10px;color:var(--muted)}
+
+.prog{display:flex;align-items:center;gap:8px}
+.prog-bar{flex:1;height:5px;background:#1b2940;border-radius:3px;overflow:hidden}
+.prog-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:3px}
+.times{font:600 9px Consolas,monospace;color:var(--muted);white-space:nowrap}
+
+.spectrum{display:flex;align-items:flex-end;gap:2px;height:46px;padding:4px 6px;background:#0b1322;
+  border:1px solid var(--line);border-radius:4px}
+.spectrum i{flex:1;min-height:2px;border-radius:1px 1px 0 0;background:linear-gradient(to top,#34d399,#38bdf8 55%,#a78bfa 85%,#fb7185);
+  opacity:.9;transition:height .12s linear}
+.src-line{display:flex;align-items:center;gap:6px;font:700 9px Consolas,monospace;color:var(--muted);letter-spacing:.08em}
+.src-line b{color:var(--cyan);font-weight:700}
+.pill{padding:2px 6px;border-radius:3px;background:#14253a;border:1px solid #234160;color:var(--cyan);font-size:8px}
+.pill.bt{background:#102e42;border-color:#1c638a}
+
+/* FX panel */
+.fx-head{display:flex;align-items:center;gap:8px}
+.fx-title{font:700 13px Consolas,monospace;letter-spacing:.08em;
+  background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.preset-badge{font:700 9px Consolas,monospace;padding:3px 7px;border-radius:3px;
+  background:#2a1f45;border:1px solid #6849a8;color:#d4c2ff}
+.fx-on{font:700 9px Consolas,monospace;padding:3px 7px;border-radius:3px;
+  background:#123a2c;border:1px solid #2c8a65;color:var(--mint)}
+.fx-on.off{background:#2a1a20;border-color:#6b3642;color:var(--rose)}
+.fx-head .spacer{flex:1}
+.fx-chain{display:flex;align-items:center;gap:3px}
+.fx-node{font:700 8px Consolas,monospace;padding:3px 5px;border-radius:2px;background:#131e30;border:1px solid #253650;color:var(--muted)}
+.fx-node.on{background:#17334a;border-color:#2a7bb0;color:var(--cyan)}
+.fx-node.eq.on{background:#2c2148;border-color:#7c5cc4;color:#c9b3ff}
+.fx-node.dly.on{background:#3a2a19;border-color:#b07b2e;color:var(--amber)}
+.fx-node.rev.on{background:#14362c;border-color:#2c8a65;color:var(--mint)}
+.fx-arrow{color:#3a4d69;font-size:9px}
+
+.fx-body{display:flex;gap:12px}
+.eq-box{width:158px;flex:none;background:#0b1322;border:1px solid var(--line);border-radius:4px;padding:6px 7px}
+.eq-box .cap{font:700 8px Consolas,monospace;color:var(--muted);letter-spacing:.1em;margin-bottom:2px}
+.eq-box svg{width:100%;height:62px;display:block}
+.params{flex:1;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.prow{display:flex;align-items:center;gap:8px}
+.prow .nm{width:52px;font:700 9px Consolas,monospace;color:var(--muted);letter-spacing:.06em}
+.prow.active .nm{color:var(--cyan)}
+.prow .pv{width:26px;font:700 10px Consolas,monospace;color:var(--txt);text-align:right}
+.prow .track{flex:1;height:5px;background:#1a2940;border-radius:3px;overflow:hidden}
+.prow .track i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.prow:nth-child(2) .track i{background:linear-gradient(90deg,var(--mint),var(--cyan))}
+.prow:nth-child(3) .track i{background:linear-gradient(90deg,var(--amber),var(--rose))}
+.prow:nth-child(4) .track i{background:linear-gradient(90deg,var(--violet),var(--rose))}
+
+/* bottom meters */
+.bottom{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.bottom .lbl{font:700 9px Consolas,monospace;color:var(--muted);letter-spacing:.08em}
+.meter{display:flex;align-items:center;gap:6px;flex:1}
+.meter .segbar{flex:1;display:flex;gap:2px;height:7px}
+.meter .segbar i{flex:1;background:#1b2940;border-radius:1px}
+.meter .segbar i.on{background:var(--mint)}
+.meter .segbar i.hot.on{background:var(--amber)}
+.meter .segbar i.peak.on{background:var(--rose)}
+.codec{font:700 9px Consolas,monospace;color:var(--cyan);white-space:nowrap}
+
+/* bluetooth overlay inside screen */
+.bt-panel{position:absolute;inset:38px 16px 16px;z-index:5;background:rgba(9,16,29,.97);
+  border:1px solid #23577c;border-radius:6px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.7);display:none}
+.bt-panel.show{display:block}
+.bt-panel h3{margin:0 0 3px;font:700 12px Consolas,monospace;letter-spacing:.1em;color:var(--cyan)}
+.bt-panel .hint{font-size:10px;color:var(--muted);margin-bottom:10px}
+.dev-list{display:flex;flex-direction:column;gap:6px}
+.dev{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#101c2d}
+.dev.connected{border-color:#2c8a65;background:#102b26}
+.dev .dname{font-size:11px;font-weight:600}
+.dev .dtype{font:9px Consolas,monospace;color:var(--muted)}
+.dev .bars{display:flex;align-items:flex-end;gap:2px;height:12px;margin-left:auto}
+.dev .bars i{width:3px;background:var(--cyan);border-radius:1px}
+.dev .bars i.off{background:#26364d}
+.dev button{font:700 9px Consolas,monospace;padding:5px 9px;border-radius:3px;cursor:pointer;
+  background:#17334a;border:1px solid #2a7bb0;color:var(--cyan)}
+.dev.connected button{background:#123a2c;border-color:#2c8a65;color:var(--mint)}
+.bt-panel .close{position:absolute;right:12px;top:10px;font:700 11px Consolas,monospace;color:var(--muted);cursor:pointer}
+
+/* knobs & buttons */
+.controls{display:flex;align-items:center;gap:24px;margin-top:18px;padding-top:16px;border-top:1px solid #434b54}
+.knobs{display:flex;gap:22px}
+.knob-unit{display:flex;flex-direction:column;align-items:center;gap:5px}
+.knob{width:52px;height:52px;border-radius:50%;cursor:ns-resize;position:relative;
+  background:conic-gradient(from 220deg,#4c545e,#2a3037 55%,#4c545e 100%);
+  border:1px solid #59626d;box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,255,255,.14)}
+.knob:after{content:"";position:absolute;left:50%;top:6px;width:2px;height:12px;background:#dce4ec;
+  border-radius:1px;transform-origin:50% 20px;transform:rotate(var(--rot,0deg))}
+.knob-label{font:700 9px Consolas,monospace;letter-spacing:.12em;color:var(--silk-dim)}
+.buttons{display:flex;gap:7px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.btn{background:linear-gradient(180deg,#3b424a,#2b3138);border:1px solid #545d67;border-radius:4px;
+  color:#d2dae3;min-width:58px;height:36px;padding:0 10px;cursor:pointer;
+  font:700 10px Consolas,monospace;letter-spacing:.06em;
+  box-shadow:0 2px 0 #1a1e23,inset 0 1px 0 rgba(255,255,255,.1);transition:.1s}
+.btn:hover{border-color:#7a8591;color:#fff}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 #1a1e23}
+.btn.on{border-color:#38bdf8;color:#7dd3fc;background:linear-gradient(180deg,#1c3a52,#172d40)}
+.btn.btbtn.on{border-color:#38bdf8;color:#7dd3fc}
+.btn.play.on{border-color:#fbbf24;color:#fde68a;background:linear-gradient(180deg,#3d311a,#2c2415)}
+.btn small{display:block;font-size:8px;color:#7d8895;margin-top:1px;font-weight:400}
+.btn.on small{color:#9bc6df}
+
+.legend{width:940px;max-width:100%;margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#1a1f25;border:1px solid #2d343d;border-radius:4px;padding:7px 11px;font-size:11px;color:#94a0ad}
+.chip b{color:#d6dde6;font-weight:600}
+</style>
+</head>
+<body>
+<div class="title">
+  <h1>NEXUS <em>FX-MP3 BT</em> · 蓝牙彩屏效果器 / MP3 播放器</h1>
+  <span>TFT COLOR DISPLAY · BLUETOOTH AUDIO · MULTI EFFECTS</span>
+</div>
+
+<div class="unit">
+  <div class="unit-head">
+    <div class="logo">NEXUS</div>
+    <div class="model">FX-MP3 BT / STAGE DECK &nbsp;·&nbsp; BLUETOOTH + MULTI EFFECTS + MP3</div>
+    <div class="right"><span>POWER</span><div class="power-led"></div></div>
+  </div>
+
+  <div class="bezel">
+    <div class="screen" id="screen">
+      <!-- status bar -->
+      <div class="status">
+        <div class="bt-badge off" id="btBadge" title="打开蓝牙设备列表">
+          <svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>
+          <span id="btState">BT OFF</span>
+        </div>
+        <span class="bt-dev off" id="btDev"></span>
+        <div class="src-tabs" id="srcTabs"></div>
+        <div class="spacer"></div>
+        <div class="wifi-bars" id="signalBars"></div>
+        <div class="battery"><span>84%</span><div class="shell"><i style="width:84%"></i></div></div>
+        <span class="clock">10:53</span>
+      </div>
+
+      <!-- main -->
+      <div class="main">
+        <div class="player">
+          <div class="cover-row">
+            <div class="cover" id="cover"></div>
+            <div class="track-meta">
+              <div class="tag" id="trackTag">NOW PLAYING · USB</div>
+              <div class="song" id="songName">GONG SOLO</div>
+              <div class="artist" id="artistName">Live Session · Track 02</div>
+            </div>
+          </div>
+          <div class="prog">
+            <span class="times" id="curTime">03:44</span>
+            <div class="prog-bar"><i id="progFill" style="width:60%"></i></div>
+            <span class="times" id="totTime">04:05</span>
+          </div>
+          <div class="spectrum" id="spectrum"></div>
+          <div class="src-line"><span id="streamSrc">SOURCE: USB MP3</span><span class="pill" id="codecPill">320 kbps</span></div>
+        </div>
+
+        <div class="fx">
+          <div class="fx-head">
+            <span class="fx-title" id="fxTitle">HALL REVERB</span>
+            <span class="preset-badge" id="presetBadge">P-04</span>
+            <span class="fx-on" id="fxState">FX ON</span>
+            <span class="spacer"></span>
+            <div class="fx-chain" id="fxChain"></div>
+          </div>
+          <div class="fx-body">
+            <div class="eq-box">
+              <div class="cap">4-BAND PEQ CURVE</div>
+              <svg id="eqCurve" viewBox="0 0 150 62"></svg>
+            </div>
+            <div class="params" id="params"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- bottom -->
+      <div class="bottom">
+        <span class="lbl">OUT</span>
+        <div class="meter"><span class="lbl">L</span><div class="segbar" id="meterL"></div></div>
+        <div class="meter"><span class="lbl">R</span><div class="segbar" id="meterR"></div></div>
+        <span class="codec" id="codecText">BT APTX · 48 kHz</span>
+      </div>
+
+      <!-- Bluetooth device overlay -->
+      <div class="bt-panel" id="btPanel">
+        <span class="close" id="btClose">✕</span>
+        <h3>BLUETOOTH AUDIO</h3>
+        <div class="hint" id="btHint">选择设备连接，连接后音源自动切换至蓝牙</div>
+        <div class="dev-list" id="devList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="knobs">
+      <div class="knob-unit"><div class="knob" id="knobParam" title="拖动调节参数"></div><div class="knob-label">PARAM</div></div>
+      <div class="knob-unit"><div class="knob" id="knobVol" title="拖动调节音量"></div><div class="knob-label">LEVEL</div></div>
+    </div>
+    <div class="buttons">
+      <button class="btn btbtn on" id="btnBT">BT<small>蓝牙配对</small></button>
+      <button class="btn" id="btnSrc">SOURCE<small>音源切换</small></button>
+      <button class="btn" id="btnPreset">PRESET<small>效果预设</small></button>
+      <button class="btn play on" id="btnPlay">▶ / ‖<small>播放暂停</small></button>
+      <button class="btn" id="btnPrev">◀◀<small>上一曲</small></button>
+      <button class="btn" id="btnNext">▶▶<small>下一曲</small></button>
+      <button class="btn on" id="btnFx">FX ON<small>效果开</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="chip"><b>TFT 彩屏</b> 彩色状态栏、专辑封面、实时频谱与 EQ 曲线</div>
+  <div class="chip"><b>蓝牙音频</b> 配对列表 / 设备信号 / APTX 编码 / 自动切音源</div>
+  <div class="chip"><b>多效果器</b> 8 套预设 · COMP / EQ / MOD / DLY / REV 效果链</div>
+</div>
+
+<script>
+const PRESETS = [
+  {title:'HALL REVERB', name:'HALL', params:{DECAY:62,MIX:38,TONE:50,PRE:24}, tint:'cyan'},
+  {title:'PLATE REVERB',name:'PLATE',params:{DECAY:48,MIX:44,TONE:58,PRE:18}, tint:'violet'},
+  {title:'ROOM AMBIENCE',name:'ROOM', params:{DECAY:26,MIX:30,TONE:52,PRE:12}, tint:'mint'},
+  {title:'HALL REVERB', name:'HALL', params:{DECAY:72,MIX:42,TONE:46,PRE:30}, tint:'cyan'},
+  {title:'TAPE DELAY',  name:'DELAY',params:{DECAY:55,MIX:35,TONE:64,PRE:40}, tint:'amber'},
+  {title:'CHORUS MOD',  name:'CHORUS',params:{DECAY:34,MIX:52,TONE:50,PRE:16},tint:'violet'},
+  {title:'4-BAND GEQ',  name:'GEQ',  params:{DECAY:0, MIX:28,TONE:72,PRE:0},  tint:'mint'},
+  {title:'TUBE DRIVE',  name:'DRIVE',params:{DECAY:80,MIX:60,TONE:44,PRE:10}, tint:'rose'}
+];
+const TRACKS = ['OPENING','GONG SOLO','KEYS INTRO','BASS LINE','VOCAL TAKE','DRUM LOOP','STRINGS','FINALE'];
+const SOURCES = ['BT','USB','TF','AUX'];
+const DEVICES = [
+  {name:'STAGE-BT HEADSET', type:'A2DP · APTX', bars:4, connected:false},
+  {name:'JBL FLIP 6',       type:'A2DP · AAC',  bars:3, connected:false},
+  {name:'STUDIO MONITOR BT',type:'A2DP · SBC',  bars:2, connected:false}
+];
+const state = {
+  source:'USB', btOn:true, btDev:null, playing:true, track:2, time:224, duration:245,
+  preset:4, fxOn:true, paramIdx:0, params:{...PRESETS[3].params}, volume:74,
+  levelL:10, levelR:9, spectrum:Array.from({length:36},()=>10), tick:0
+};
+const pad = n => String(n).padStart(2,'0');
+const fmt = s => pad(Math.floor(s/60))+':'+pad(s%60);
+
+const BT_ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>';
+
+function render(){
+  // status bar
+  const badge = document.getElementById('btBadge');
+  badge.className = 'bt-badge'+(state.btDev?'':' off');
+  badge.innerHTML = BT_ICON_OFF+'<span id="btState">'+(state.btDev?'BT LINKED':(state.btOn?'BT READY':'BT OFF'))+'</span>';
+  const dev = document.getElementById('btDev');
+  dev.textContent = state.btDev ? state.btDev.name : '';
+  dev.className = 'bt-dev'+(state.btDev?'':' off');
+  document.getElementById('srcTabs').innerHTML = SOURCES.map(s=>
+    '<span class="src'+(state.source===s?' on':'')+'" data-src="'+s+'">'+s+'</span>').join('');
+  document.querySelectorAll('.src').forEach(el=>el.onclick=()=>{
+    state.source = el.dataset.src;
+    if(state.source==='BT' && !state.btDev) openBT(); else render();
+  });
+  document.getElementById('signalBars').innerHTML = Array.from({length:4},(_,i)=>
+    '<i style="height:'+(4+i*2.5)+'px" class="'+(i<(state.btDev?DEVICES.find(d=>d.name===state.btDev.name).bars:2)?'':'off')+'"></i>').join('');
+
+  // player
+  const srcName = state.source==='BT' ? 'BLUETOOTH' : state.source;
+  document.getElementById('trackTag').textContent = 'NOW PLAYING · '+srcName;
+  document.getElementById('songName').textContent = state.btDev && state.source==='BT' ? state.btDev.name : TRACKS[(state.track-1)%TRACKS.length];
+  document.getElementById('artistName').textContent = state.btDev && state.source==='BT'
+    ? 'Bluetooth A2DP Stream · '+state.btDev.type : 'Live Session · Track '+pad(state.track);
+  document.getElementById('cover').innerHTML = state.source==='BT'
+    ? '<svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  document.getElementById('curTime').textContent = fmt(state.time);
+  document.getElementById('totTime').textContent = fmt(state.duration);
+  document.getElementById('progFill').style.width = (state.time/state.duration*100).toFixed(1)+'%';
+  document.getElementById('streamSrc').textContent = 'SOURCE: '+srcName+(state.playing?' · STREAMING':' · PAUSED');
+  const pill = document.getElementById('codecPill');
+  pill.textContent = state.source==='BT' ? (state.btDev ? state.btDev.type.split(' · ')[1] : 'PAIR FIRST') : '320 kbps';
+  pill.className = 'pill'+(state.source==='BT'?' bt':'');
+  document.getElementById('spectrum').innerHTML = state.spectrum.map(v=>'<i style="height:'+v+'%"></i>').join('');
+
+  // FX
+  const p = PRESETS[state.preset-1];
+  document.getElementById('fxTitle').textContent = p.title;
+  document.getElementById('presetBadge').textContent = 'P-'+pad(state.preset);
+  const fs = document.getElementById('fxState');
+  fs.textContent = state.fxOn ? 'FX ON' : 'BYPASS';
+  fs.className = 'fx-on'+(state.fxOn?'':' off');
+  const chain = [['COMP',''],['EQ','eq'],['MOD',''],['DLY','dly'],['REV','rev']];
+  document.getElementById('fxChain').innerHTML = chain.map(([c,cls],i)=>
+    (i?'<span class="fx-arrow">›</span>':'')+'<span class="fx-node '+cls+(state.fxOn?' on':'')+'">'+c+'</span>').join('');
+  const keys = Object.keys(state.params);
+  document.getElementById('params').innerHTML = keys.map((k,i)=>
+    '<div class="prow'+(i===state.paramIdx?' active':'')+'"><span class="nm">'+k+'</span>'+
+    '<div class="track"><i style="width:'+state.params[k]+'%"></i></div>'+
+    '<span class="pv">'+pad(state.params[k])+'</span></div>').join('');
+  drawEqCurve();
+
+  // meters & codec
+  ['meterL','meterR'].forEach((id,idx)=>{
+    const lv = idx===0?state.levelL:state.levelR;
+    document.getElementById(id).innerHTML = Array.from({length:20},(_,i)=>
+      '<i class="'+(i<lv?(i>=17?'on peak':i>=15?'on hot':'on'):'')+'"></i>').join('');
+  });
+  document.getElementById('codecText').textContent = state.source==='BT'
+    ? (state.btDev ? 'BT '+state.btDev.type.split(' · ')[1]+' · 48 kHz' : 'BT WAITING FOR DEVICE')
+    : state.source+' DIGITAL · 48 kHz';
+  document.getElementById('spectrum').style.opacity = state.playing?'1':'.35';
+
+  // buttons
+  document.getElementById('btnBT').classList.toggle('on', !!state.btDev);
+  document.getElementById('btnPlay').classList.toggle('on', state.playing);
+  const fxBtn = document.getElementById('btnFx');
+  fxBtn.classList.toggle('on', state.fxOn);
+  fxBtn.innerHTML = (state.fxOn?'FX ON':'BYPASS')+'<small>'+(state.fxOn?'效果开':'旁通中')+'</small>';
+  document.getElementById('knobParam').style.setProperty('--rot',((state.paramIdx*18)-36)+'deg');
+  document.getElementById('knobVol').style.setProperty('--rot',((state.volume-50)*1.8)+'deg');
+}
+
+function drawEqCurve(){
+  const svg = document.getElementById('eqCurve');
+  const g = state.params;
+  const lift = (g.TONE-50)/50*10 + (g.DECAY-50)/50*5;
+  const low = 30 - (g.MIX-50)*0.18;
+  const hi = 30 - lift;
+  const d = 'M2,'+low.toFixed(1)+' C22,'+(low-8).toFixed(1)+' 34,'+(low+4).toFixed(1)+' 52,'+(30-lift*0.5).toFixed(1)+
+            ' S95,'+(30+lift*0.6).toFixed(1)+' 115,'+hi.toFixed(1)+' S140,'+(hi-4).toFixed(1)+' 148,'+hi.toFixed(1);
+  svg.innerHTML = '<defs><linearGradient id="eqg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>'+
+    '<line x1="0" y1="31" x2="150" y2="31" stroke="#22314a" stroke-dasharray="3 3"/>'+
+    '<line x1="37" y1="4" x2="37" y2="58" stroke="#1a2940"/><line x1="75" y1="4" x2="75" y2="58" stroke="#1a2940"/><line x1="112" y1="4" x2="112" y2="58" stroke="#1a2940"/>'+
+    '<path d="'+d+'" fill="none" stroke="url(#eqg)" stroke-width="2.2" stroke-linecap="round"/>'+
+    [37,75,112].map((x,i)=>'<circle cx="'+x+'" cy="'+(30+[ -lift*0.4, lift*0.3, -lift*0.8][i]).toFixed(1)+'" r="2.6" fill="'+(i===1?'#34d399':'#38bdf8')+'"/>').join('');
+}
+
+/* ---------- Bluetooth panel ---------- */
+function openBT(){
+  document.getElementById('btPanel').classList.add('show');
+  renderDevList();
+}
+function closeBT(){document.getElementById('btPanel').classList.remove('show');}
+function renderDevList(){
+  document.getElementById('devList').innerHTML = DEVICES.map((d,i)=>{
+    const connected = state.btDev && state.btDev.name===d.name;
+    return '<div class="dev'+(connected?' connected':'')+'"><div><div class="dname">'+d.name+'</div>'+
+      '<div class="dtype">'+d.type+'</div></div><div class="bars">'+
+      Array.from({length:4},(_,k)=>'<i style="height:'+(4+k*2.5)+'px" class="'+(k<d.bars?'':'off')+'"></i>').join('')+
+      '</div><button data-i="'+i+'">'+(connected?'DISCONNECT':'CONNECT')+'</button></div>';
+  }).join('');
+  document.querySelectorAll('.dev button').forEach(b=>b.onclick=()=>{
+    const d = DEVICES[Number(b.dataset.i)];
+    if(state.btDev && state.btDev.name===d.name){
+      state.btDev = null;
+      if(state.source==='BT') state.source='USB';
+    } else {
+      state.btDev = d;
+      state.source = 'BT';
+      state.playing = true;
+      closeBT();
+    }
+    render();
+  });
+}
+document.getElementById('btBadge').onclick = openBT;
+document.getElementById('btClose').onclick = closeBT;
+document.getElementById('btnBT').onclick = ()=>{
+  if(state.btDev){state.btDev=null;state.source='USB';render();} else openBT();
+};
+
+/* ---------- transport & FX ---------- */
+function nextTrack(d){
+  state.track = (state.track-1+d+TRACKS.length)%TRACKS.length+1;
+  state.time = 0; state.duration = 180 + ((state.track*19)%95); render();
+}
+document.getElementById('btnPlay').onclick=()=>{state.playing=!state.playing;render();};
+document.getElementById('btnPrev').onclick=()=>nextTrack(-1);
+document.getElementById('btnNext').onclick=()=>nextTrack(1);
+document.getElementById('btnPreset').onclick=()=>{
+  state.preset = state.preset%PRESETS.length+1;
+  state.params = {...PRESETS[state.preset-1].params}; render();
+};
+document.getElementById('btnFx').onclick=()=>{state.fxOn=!state.fxOn;render();};
+document.getElementById('btnSrc').onclick=()=>{
+  const i=SOURCES.indexOf(state.source);
+  state.source = SOURCES[(i+1)%SOURCES.length];
+  if(state.source==='BT'&&!state.btDev){openBT();} else render();
+};
+
+function bindKnob(el, get, set){
+  let y=null, v0=0;
+  el.addEventListener('pointerdown',e=>{y=e.clientY;v0=get();el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(y!==null)set(v0+Math.round((y-e.clientY)/3));});
+  el.addEventListener('pointerup',()=>{y=null;});
+  el.addEventListener('wheel',e=>{e.preventDefault();set(get()+(e.deltaY<0?1:-1));},{passive:false});
+}
+bindKnob(document.getElementById('knobParam'),
+  ()=>state.params[Object.keys(state.params)[state.paramIdx]],
+  v=>{state.params[Object.keys(state.params)[state.paramIdx]]=Math.max(0,Math.min(99,v));render();});
+bindKnob(document.getElementById('knobVol'),()=>state.volume,v=>{state.volume=Math.max(0,Math.min(99,v));render();});
+
+/* ---------- animation ---------- */
+setInterval(()=>{
+  state.tick++;
+  if(state.playing){
+    state.time++;
+    if(state.time>=state.duration) nextTrack(1);
+    const scale = 0.55+state.volume/130;
+    for(let i=0;i<state.spectrum.length;i++){
+      const wave = Math.abs(Math.sin(state.tick*0.22+i*0.38))*58 + Math.random()*30;
+      state.spectrum[i] = Math.max(6,Math.min(100,Math.round(wave*scale*(1-i/110))));
+    }
+    state.levelL = Math.max(3,Math.min(19,Math.round((11+Math.sin(state.tick*0.7)*4+Math.random()*3)*scale)));
+    state.levelR = Math.max(3,Math.min(19,Math.round((10+Math.cos(state.tick*0.55)*4+Math.random()*3)*scale)));
+  } else {
+    state.spectrum = state.spectrum.map(v=>Math.max(4,Math.round(v*0.65)));
+    state.levelL = Math.max(0,state.levelL-2);
+    state.levelR = Math.max(0,state.levelR-2);
+  }
+  document.getElementById('spectrum').innerHTML = state.spectrum.map(v=>'<i style="height:'+v+'%"></i>').join('');
+  if(state.tick%4===0 || !state.playing) render();
+}, 250);
+
+render();
+</script>
+</body>
+</html>

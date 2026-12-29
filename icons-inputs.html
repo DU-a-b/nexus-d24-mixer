@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEXUS D24 · 输入信号图标库</title>
+<style>
+:root{--bg:#0a0c10;--panel:#14181f;--panel2:#1b212b;--border:#2a3340;--text:#e7edf5;--muted:#8b98ab;--cyan:#22d3ee;--amber:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:28px 36px}
+h1{font-size:18px;margin:0 0 6px;letter-spacing:.04em}h1 span{color:var(--cyan)}
+.sub{color:var(--muted);font-size:11px;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:18px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:.15s;color:var(--text)}
+.card:hover{border-color:var(--cyan);background:var(--panel2)}
+.card svg{width:34px;height:34px;color:var(--cyan)}
+.card.line svg{color:var(--amber)}
+.card .name{font-size:12px;font-weight:600}
+.card .code{font:10px Consolas,monospace;color:var(--muted)}
+.notes{margin-top:24px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px 20px}
+.notes h2{font-size:13px;margin:0 0 10px;color:var(--cyan)}
+.notes p{line-height:1.9;margin:4px 0;color:var(--muted)}
+code{font:11px Consolas,monospace;background:#0b0e13;border:1px solid var(--border);padding:2px 6px;border-radius:3px;color:var(--text)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--cyan);color:var(--text);padding:8px 16px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<h1>NEXUS <span>D24</span> · 输入信号图标库</h1>
+<div class="sub">18 枚 · 乐器 / 拾音 / 线路输入 · 24×24 线性描边 · currentColor 着色 · 点击卡片复制 SVG</div>
+<div class="grid" id="grid"></div>
+<div class="notes">
+<h2>使用方式</h2>
+<p>独立文件：<code>&lt;img src="icons/inputs/gong.svg"&gt;</code> · Sprite：<code>&lt;svg&gt;&lt;use href="icons/inputs.svg#gong"&gt;&lt;/svg&gt;</code></p>
+<p>配色建议：乐器 <code>#22d3ee</code> · 麦克风 / 人声 / 线路输入 <code>#f59e0b</code></p>
+</div>
+<div id="toast"></div>
+<script>
+const ICONS = [
+  ['gong','锣',0],['keys','琴 / 键盘',0],['guitar','吉他',0],['bass','贝斯',0],['mic','麦克风',1],['vocal','人声',1],
+  ['drums','鼓组',0],['cymbal','镲片',0],['perc','打击乐',0],['strings','弦乐',0],['brass','铜管',0],['sax','萨克斯',0],
+  ['synth','合成器',0],['drum-machine','鼓机',0],['turntable','唱机',0],['sample','采样 / 播放',1],['di','DI 盒',1],['xlr','XLR 线路',1]
+];
+const grid = document.getElementById('grid');
+ICONS.forEach(([name,label,type]) => {
+  const card = document.createElement('button');
+  card.className = 'card' + (type ? ' line' : '');
+  card.innerHTML = `<svg viewBox="0 0 24 24"><use href="icons/inputs.svg#${name}"></use></svg><span class="name">${label}</span><span class="code">${name}</span>`;
+  card.addEventListener('click', () => {
+    fetch('icons/inputs/' + name + '.svg').then(r => r.text()).then(txt => {
+      if (navigator.clipboard) navigator.clipboard.writeText(txt.trim());
+      const t = document.getElementById('toast');
+      t.textContent = '已复制 ' + name + '.svg';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1400);
+    }).catch(() => {});
+  });
+  grid.appendChild(card);
+});
+</script>
+</body>
+</html>

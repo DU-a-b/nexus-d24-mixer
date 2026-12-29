@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEXUS D24 · 功能图标库</title>
+<style>
+:root{--bg:#0a0c10;--panel:#14181f;--panel2:#1b212b;--border:#2a3340;--text:#e7edf5;--muted:#8b98ab;--cyan:#22d3ee;--amber:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:28px 36px}
+h1{font-size:18px;margin:0 0 6px;letter-spacing:.04em}h1 span{color:var(--cyan)}
+.sub{color:var(--muted);font-size:11px;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:18px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:.15s;color:var(--text)}
+.card:hover{border-color:var(--cyan);background:var(--panel2)}
+.card svg{width:34px;height:34px;color:var(--cyan)}
+.card .name{font-size:12px;font-weight:600}
+.card .code{font:10px Consolas,monospace;color:var(--muted)}
+.usage{margin-top:24px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px 20px}
+.usage h2{font-size:13px;margin:0 0 10px;color:var(--cyan)}
+.usage p{line-height:1.9;margin:4px 0;color:var(--muted)}
+code{font:11px Consolas,monospace;background:#0b0e13;border:1px solid var(--border);padding:2px 6px;border-radius:3px;color:var(--text)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--cyan);color:var(--text);padding:8px 16px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<h1>NEXUS <span>D24</span> · 功能图标库</h1>
+<div class="sub">24 枚 · 24×24 网格 · 1.8px 圆角线性描边 · currentColor 着色 · 点击卡片复制 SVG 代码</div>
+<div class="grid" id="grid"></div>
+<div class="usage">
+<h2>使用方式</h2>
+<p>独立文件：<code>&lt;img src="icons/eq.svg"&gt;</code> 或直接内联 SVG（可用 CSS <code>color</code> 控制颜色）</p>
+<p>Sprite：<code>&lt;svg&gt;&lt;use href="icons/icons.svg#eq"&gt;&lt;/svg&gt;</code></p>
+<p>推荐配色：常规 <code>#e7edf5</code> · 激活 <code>#22d3ee</code> · 独奏/滤波 <code>#f59e0b</code> · 静音/峰值 <code>#ef4444</code></p>
+</div>
+<div id="toast"></div>
+<script>
+const ICONS = [
+  ['gain','增益'],['hpf','高通滤波'],['eq','参数均衡'],['compressor','压缩器'],['gate','噪声门'],['phase','相位反相'],
+  ['fader','推子'],['pan','声像'],['mute','静音'],['solo','独奏'],['phantom','48V 幻象电源'],['link','立体声链接'],
+  ['aux-send','AUX 发送'],['main','主输出 L/R'],['monitor','监听'],['talkback','对讲'],['fx','效果器'],['meter','电平表'],
+  ['scene','场景快照'],['record','录音'],['signal','测试信号'],['dim','输出衰减'],['lock','通道锁定'],['routing','信号路由']
+];
+const grid = document.getElementById('grid');
+ICONS.forEach(([name,label]) => {
+  const card = document.createElement('button');
+  card.className = 'card';
+  card.innerHTML = `<svg viewBox="0 0 24 24"><use href="icons/icons.svg#${name}"></use></svg><span class="name">${label}</span><span class="code">${name}</span>`;
+  card.addEventListener('click', () => {
+    fetch('icons/' + name + '.svg').then(r => r.text()).then(txt => {
+      if (navigator.clipboard) navigator.clipboard.writeText(txt.trim());
+      const t = document.getElementById('toast');
+      t.textContent = '已复制 ' + name + '.svg';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1400);
+    }).catch(() => {});
+  });
+  grid.appendChild(card);
+});
+</script>
+</body>
+</html>
